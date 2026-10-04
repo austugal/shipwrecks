@@ -228,6 +228,9 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
   #audio-btn{width:44px;height:44px}
   #contact-btn{min-height:44px}
 }
+
+/* Readable atlas workspace */
+#detail .val,#detail .notes-section p{font-size:1rem!important;line-height:1.65;color:#e5e7eb}#detail .lbl{font-size:.875rem;color:#cfbea0}#detail{width:min(460px,95vw);background:rgba(8,18,32,.98)}#detail-subtitle{font-size:.875rem!important;color:#c9b994!important}.evidence-note{padding:14px;border-left:3px solid #c9a84c;font-size:.875rem;line-height:1.6;background:#172638}.evidence-note a{color:#f0d486}#filters label,#filters select,#filters input,#wrecksCount{font-size:.875rem}#atlas-results{max-height:220px;overflow:auto;margin-top:12px}#atlas-results button{display:block;width:100%;text-align:left;padding:10px;margin:6px 0;background:#15263b;color:#e8e1d0;border:1px solid #43566d;border-radius:6px;font:14px system-ui;cursor:pointer}.data-note{font:14px/1.5 system-ui;color:#ded3bc;border-top:1px solid #43566d;padding-top:10px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8c96b;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#waveCanvas,#astrolabe-wrap,#scanlines{display:none}}
 </style>
 </head>
 <body>
@@ -239,7 +242,7 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
 <div id="astrolabe-wrap"><canvas id="astrCanvas" width="160" height="160"></canvas></div>
 <div id="timeline">
   <span id="tl-label" data-i18n="timeline">Timeline</span>
-  <input type="range" id="timeline-slider" min="1482" max="1855" value="1855" step="1">
+  <input type="range" aria-label="Latest year of loss" id="timeline-slider" min="1482" max="1855" value="1855" step="1">
   <span id="tl-year" style="font-family:'Cinzel',serif;font-size:.72rem;color:var(--gold2)">1855</span>
   <span id="tl-count"></span>
 </div>
@@ -265,10 +268,10 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
   </div>
 </div>
 
-<button id="filter-toggle" onclick="toggleFilters()" ontouchstart="toggleFilters()">&#9776; Filters</button>
+<button id="filter-toggle" onclick="toggleFilters()" >&#9776; Filters</button>
 <div id="filters">
   <h3 data-i18n="filterTitle">Filter Wrecks</h3>
-  <div id="search-wrap"><span id="search-icon">🔍</span><input type="text" id="f-search" placeholder="Search ship, captain, cargo…" data-i18n-placeholder="labelSearch"></div>
+  <div id="search-wrap"><span id="search-icon">🔍</span><input type="text" aria-label="Search shipwrecks" id="f-search" placeholder="Search ship, captain, cargo…" data-i18n-placeholder="labelSearch"></div>
   <div class="filter-group">
     <label data-i18n="labelEra">Era</label>
     <select id="f-era">
@@ -317,7 +320,7 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
     </select>
   </div>
   <button id="resetBtn" data-i18n="resetFilters">Reset Filters</button>
-  <div id="wrecksCount"></div>
+  <div id="wrecksCount" aria-live="polite"></div><p class="data-note">Historical exploration draft. Legacy records are unverified unless a source is attached. Map positions are illustrative.</p><div id="atlas-results" aria-label="Matching shipwrecks"></div>
 </div>
 
 <div id="detail">
@@ -326,8 +329,8 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
 
 <div id="legend">
   <h4>Markers</h4>
-  <div class="legend-item"><div class="legend-dot" style="background:#c9a84c;border:2px solid #e8c96b"></div>Confirmed Wreck</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#6b4e1a;border:2px solid #a07030"></div>Unconfirmed</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#c9a84c;border:2px solid #e8c96b"></div>Legacy discovery label</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#6b4e1a;border:2px solid #a07030"></div>Unreviewed record</div>
 </div>
 
 <div id="footer-note">&copy; 2026 Tiago F. All rights reserved.</div>
@@ -357,7 +360,7 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
       <div class="cfield"><label data-i18n="contactMessage">Message</label><textarea name="message" required></textarea></div>
       <button type="submit" id="contact-submit" data-i18n="contactSend">Send Message</button>
     </form>
-    <div id="contact-success" data-i18n="contactSuccess">Message received. We'll respond within 48 hours.</div>
+    <div id="contact-success" data-i18n="contactSuccess">Message submitted.</div>
   </div>
 </div>
 
@@ -366,7 +369,7 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
     <button id="about-close" onclick="closeAbout()">✕</button>
     <h2 data-i18n="aboutTitle">About the Data &amp; Copyright</h2>
     <!-- EN -->
-    <div class="about-lang" data-lang="en">
+    <div class="about-lang" data-lang="en"><p class="data-note">Evidence review: generic source names below do not verify individual entries. This inherited collection is a research draft. Only records with attached URLs have selected sourced fields.</p>
       <p style="font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.12em;color:var(--gold);margin-bottom:6px">ABOUT THIS PROJECT</p>
       <p><em>Age of Discoveries — Lost at Sea</em> was conceived, researched, and created by <strong style="color:var(--gold2)">Tiago F.</strong> in collaboration with Claude.ai (Anthropic). All data compilation, historical research, design, and development were produced as an original creative and educational work.</p>
       <p style="font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.12em;color:var(--gold);margin:12px 0 6px">COPYRIGHT NOTICE</p>
@@ -486,7 +489,7 @@ const WRECKS = [
 {id:61,name:"Wapen van Hoorn",flag:"Netherlands",year:1652,captain:"Hendrick Janszoon",cargo:"Mixed",treasureEstimate:"$3M",departure:"Amsterdam",destination:"Recife",causeOfLoss:"Storm",shipType:"Fluyt",tonnage:300,crew:80,lat:-8.1,lng:-34.9,status:"Potential",historicalNotes:"A Dutch West India Company merchant vessel carrying trade goods to recently recaptured Portuguese Recife. The Dutch West India Company (WIC) had lost Brazil the previous year and this trade mission was among the last to the region.",depth:null},
 {id:62,name:"Nassau",flag:"Netherlands",year:1626,captain:"Piet Heyn",cargo:"Mixed",treasureEstimate:"$2M",departure:"Bahia",destination:"Amsterdam",causeOfLoss:"Battle damage",shipType:"Warship",tonnage:400,crew:200,lat:-12.9,lng:-38.3,status:"Potential",historicalNotes:"Associated with Admiral Piet Heyn's famous Brazil campaigns. Heyn would go on to capture the entire Spanish silver fleet at Matanzas Bay in 1628, one of the most profitable acts of piracy in history.",depth:null},
 {id:63,name:"Prins Willem",flag:"Netherlands",year:1661,captain:"Adriaan Lam",cargo:"Spices",treasureEstimate:"$5M",departure:"Batavia",destination:"Amsterdam",causeOfLoss:"Explosion",shipType:"VOC Ship",tonnage:850,crew:350,lat:-15.9,lng:-5.7,status:"Discovered",historicalNotes:"Exploded near Saint Helena island, possibly due to a powder magazine accident, while returning from Batavia with a cargo of spices. Saint Helena was a key resupply point for ships rounding the Cape of Good Hope.",depth:60},
-{id:64,name:"Rooswijk",flag:"Netherlands",year:1739,captain:"Cornelis Balck",cargo:"Silver",treasureEstimate:"$6M",departure:"Texel",destination:"Batavia",causeOfLoss:"Storm / Sandbank",shipType:"VOC Ship",tonnage:850,crew:236,lat:51.2,lng:1.6,status:"Discovered",historicalNotes:"A VOC East Indiaman lost on Goodwin Sands in the English Channel. All hands were lost. Excavated 2019-2020 by Historic England and Dutch partners; silver coins, personal items, and navigational instruments were recovered.",depth:25},
+{id:64,name:"Rooswijk",flag:"Netherlands",year:1740,captain:"Cornelis Balck",cargo:"Silver",treasureEstimate:"$6M",departure:"Texel",destination:"Batavia",causeOfLoss:"Storm / Sandbank",shipType:"VOC Ship",tonnage:850,crew:236,lat:51.2,lng:1.6,status:"Discovered",historicalNotes:"A VOC East Indiaman lost on Goodwin Sands in the English Channel. All hands were lost. Excavated 2019-2020 by Historic England and Dutch partners; silver coins, personal items, and navigational instruments were recovered.",depth:25},
 {id:65,name:"Vliegenthart",flag:"Netherlands",year:1735,captain:"Adriaan Mulder",cargo:"Mixed",treasureEstimate:"$4M",departure:"Texel",destination:"Batavia",causeOfLoss:"Storm",shipType:"VOC Ship",tonnage:700,crew:290,lat:52.1,lng:4.4,status:"Discovered",historicalNotes:"Lost on the Dutch coast after departing from the Zuiderzee roads. The wreck was excavated in the 20th century and yielded an enormous quantity of trade goods including tin, lead, and Japanese lacquerware.",depth:8},
 {id:66,name:"Kennemerland",flag:"Netherlands",year:1664,captain:"Jacob Loeff",cargo:"Silver",treasureEstimate:"$5M",departure:"Amsterdam",destination:"Batavia",causeOfLoss:"Reef",shipType:"VOC Ship",tonnage:600,crew:200,lat:60.7,lng:-0.9,status:"Discovered",historicalNotes:"Wrecked on the Out Skerries of Shetland, Scotland, on its maiden voyage. The Kennemerland was one of the first wrecks scientifically excavated in Britain; the project pioneered modern nautical archaeology methods.",depth:12},
 {id:67,name:"Amsterdam",flag:"Netherlands",year:1749,captain:"Willem Klump",cargo:"Mixed",treasureEstimate:"$8M",departure:"Texel",destination:"Batavia",causeOfLoss:"Disease / Stranded in storm",shipType:"VOC Ship",tonnage:700,crew:330,lat:50.9,lng:0.6,status:"Discovered",historicalNotes:"The best-preserved VOC ship ever found, stranded in Bulverhythe Bay, Hastings, England, on her maiden voyage. The ship sank into the mud before the cargo could be removed, preserving an extraordinary time capsule of 18th-century seafaring life.",depth:4},
@@ -753,7 +756,7 @@ const WRECKS = [
 {id:312,name:"Mary Rose",flag:"England",year:1545,captain:"Sir George Carew",cargo:"Military",treasureEstimate:"$5M",departure:"Portsmouth",destination:"Battle at sea",causeOfLoss:"Capsized — gust of wind",shipType:"Carrack",tonnage:500,crew:400,lat:50.76,lng:-1.11,status:"Discovered",historicalNotes:"Henry VIII's most beloved warship, built in 1511 and raised from the Solent seabed in 1982 in one of the most ambitious maritime archaeology operations in history. The cause of her sudden sinking before the king's eyes remains debated — a sudden gust catching open gun ports is the most accepted theory. She is now displayed in her own museum in Portsmouth.",depth:12},
 {id:313,name:"Royal George",flag:"England",year:1782,captain:"Richard Kempenfelt",cargo:"Military",treasureEstimate:"$3M",departure:"Spithead",destination:"Gibraltar (planned)",causeOfLoss:"Capsized during maintenance",shipType:"Ship-of-the-line",tonnage:2047,crew:900,lat:50.73,lng:-1.12,status:"Discovered",historicalNotes:"The largest warship in the Royal Navy capsized at anchor at Spithead while heeled over for repairs, drowning around 900 people including many women and children visiting the ship. The disaster shocked England; Charles Cowper wrote a famous poem. Salvage attempts continued into the 1840s; her guns and anchors were recovered.",depth:20},
 {id:314,name:"Soleil Royal",flag:"France",year:1692,captain:"Tourville",cargo:"Military",treasureEstimate:"$5M",departure:"Brest",destination:"English Channel",causeOfLoss:"Battle of Barfleur/La Hougue",shipType:"Ship-of-the-line",tonnage:2000,crew:850,lat:49.66,lng:-1.25,status:"Potential",historicalNotes:"The French flagship burned at the Battle of Barfleur in 1692, a catastrophic defeat that gave William III control of the English Channel for the remainder of the Nine Years' War. Louis XIV's plan to invade England in support of James II ended here; 12 French ships of the line were burned on the Norman beaches.",depth:null},
-{id:315,name:"Rooswijk",flag:"Netherlands",year:1739,captain:"Cornelis Balck",cargo:"Silver",treasureEstimate:"$6M",departure:"Texel",destination:"Batavia",causeOfLoss:"Storm / Sandbank",shipType:"VOC Ship",tonnage:850,crew:236,lat:51.19,lng:1.62,status:"Discovered",historicalNotes:"A VOC East Indiaman lost on Goodwin Sands in the English Channel with all hands. Excavated 2019-2020 by Historic England and Dutch partners; silver coins, personal items, and navigational instruments were recovered. The Goodwin Sands have been the graveyard of hundreds of vessels over the centuries.",depth:25},
+{id:315,name:"Rooswijk",flag:"Netherlands",year:1740,captain:"Cornelis Balck",cargo:"Silver",treasureEstimate:"$6M",departure:"Texel",destination:"Batavia",causeOfLoss:"Storm / Sandbank",shipType:"VOC Ship",tonnage:850,crew:236,lat:51.19,lng:1.62,status:"Discovered",historicalNotes:"A VOC East Indiaman lost on Goodwin Sands in the English Channel with all hands. Excavated 2019-2020 by Historic England and Dutch partners; silver coins, personal items, and navigational instruments were recovered. The Goodwin Sands have been the graveyard of hundreds of vessels over the centuries.",depth:25},
 {id:316,name:"Invincible",flag:"England",year:1758,captain:"John Bentley",cargo:"Military",treasureEstimate:"$2M",departure:"Portsmouth",destination:"Atlantic",causeOfLoss:"Ran Aground — Spithead",shipType:"Ship-of-the-line",tonnage:1600,crew:700,lat:50.68,lng:-0.91,status:"Discovered",historicalNotes:"One of the most important archaeological finds in English waters. Originally a French ship captured in 1747, the Invincible was a model for the next generation of Royal Navy ships. Found in 1979, she has yielded an extraordinary collection of Georgian naval artifacts.",depth:8},
 // ── AZORES STORM ZONE (additional) ────────────
 {id:317,name:"São Gonçalo",flag:"Portugal",year:1630,captain:"Manuel de Carvalho",cargo:"Mixed",treasureEstimate:"$3M",departure:"Goa",destination:"Lisbon",causeOfLoss:"Storm",shipType:"Galleon",tonnage:700,crew:400,lat:39.65,lng:-31.18,status:"Potential",historicalNotes:"Lost in the Azores storm zone on the final leg of the Carreira da Índia. The Azores were the traditional waystation for the India fleet; ships that made it this far had survived three months of Indian Ocean weather only to be destroyed within days of home by the unpredictable North Atlantic.",depth:null},
@@ -768,6 +771,8 @@ const WRECKS = [
 // ═══════════════════════════════════════════════
 //  MAP SETUP
 // ═══════════════════════════════════════════════
+const rooswijkRecord = WRECKS.find(w => w.name === 'Rooswijk');
+if(rooswijkRecord){rooswijkRecord.source='https://historicengland.org.uk/listing/the-list/list-entry/1000085';rooswijkRecord.sourceScope='Historic England supports the vessel identity, route from Texel to the Dutch East Indies, and loss on Goodwin Sands in January 1740. Other fields remain legacy values pending review.';}
 const map = L.map('map', {
   center: [10, -30],
   zoom: 3,
@@ -886,6 +891,10 @@ function renderWrecks() {
 
   document.getElementById('wrecksCount').textContent = `Showing ${filtered.length} of ${WRECKS.length} wrecks`;
   updateStats(filtered);
+  const results = document.getElementById('atlas-results'); results.replaceChildren();
+  filtered.slice(0,60).forEach(w => { const b=document.createElement('button'); b.textContent=w.name+' · '+w.year; b.onclick=()=>openDetail(w.id); results.appendChild(b); });
+  if(filtered.length>60){const more=document.createElement('p');more.className='data-note';more.textContent='First 60 results. Refine the filters to narrow this list.';results.appendChild(more);}
+
 }
 
 // ═══════════════════════════════════════════════
@@ -909,7 +918,7 @@ function updateStats(filtered) {
   const total = filtered.reduce((s, w) => s + parseTreasure(w.treasureEstimate), 0);
   const years = filtered.map(w => w.year);
   document.getElementById('st-total').textContent = filtered.length;
-  document.getElementById('st-treasure').textContent = total > 0 ? formatTreasure(total) : '—';
+  document.getElementById('st-treasure').textContent = filtered.filter(w => w.source).length;
   document.getElementById('st-range').textContent = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : '—';
 }
 
@@ -970,10 +979,10 @@ function openDetail(id) {
       </div>
     </div>
     <div style="margin:4px 0 10px;opacity:.7">${shipSVG}</div>
-    <span class="status-badge ${statusClass}">${w.status}</span>
+    <span class="status-badge ${statusClass}">${w.source ? "Selected facts sourced" : "Record awaiting source review"}</span><p class="evidence-note">${w.source ? `<a href="${w.source}" target="_blank" rel="noopener">Read the primary source</a><br>${w.sourceScope}` : "This legacy record has no attached citation. Dates, narrative, discovery labels and map positions require verification."}</p>
     <div class="treasure-box">
-      <div class="lbl">${cargoE} ${t('estimatedTreasure')}</div>
-      <div class="val">${w.treasureEstimate}</div>
+      <div class="lbl">${cargoE} Legacy valuation</div>
+      <div class="val">Not independently substantiated</div>
     </div>
     <div class="detail-grid">
       <div class="detail-field"><div class="lbl">${t('captain')}</div><div class="val">${w.captain}</div></div>
@@ -986,7 +995,7 @@ function openDetail(id) {
       <div class="detail-field"><div class="lbl">${t('crew')}</div><div class="val">${w.crew}</div></div>
       <div class="detail-field"><div class="lbl">${t('labelCargo')}</div><div class="val">${cargoE} ${w.cargo}</div></div>
       <div class="detail-field"><div class="lbl">${t('depth')}</div><div class="val">${w.depth != null ? w.depth + 'm' : '—'}</div></div>
-      <div class="detail-field wide"><div class="lbl">${t('coordinates')}</div><div class="val">${w.lat.toFixed(2)}°, ${w.lng.toFixed(2)}°</div></div>
+      <div class="detail-field wide"><div class="lbl">${t('coordinates')}</div><div class="val">${w.lat.toFixed(2)}°, ${w.lng.toFixed(2)}° · illustrative map position; not a surveyed wreck location</div></div>
     </div>
     <div class="notes-section">
       <div class="lbl">${t('historicalNotes')}</div>
@@ -1182,9 +1191,9 @@ function playWreckSound(w) {
 //  TRANSLATIONS
 // ═══════════════════════════════════════════════
 const T = {
-  en:{title:'Age of Discoveries',subtitle:'Lost at Sea \u2014 1482\u20131855 \u00b7 Atlantic \u00b7 Indian Ocean \u00b7 Pacific',filterTitle:'Filter Wrecks',labelEra:'Era',labelFlag:'Flag',labelCargo:'Primary Cargo',labelStatus:'Status',labelSearch:'Search ship, captain, cargo\u2026',allEras:'All Eras',allNations:'All Nations',allCargo:'All Cargo',allStatus:'All',resetFilters:'Reset Filters',captain:'Captain',yearLost:'Year Lost',departure:'Departed',destination:'Destination',causeOfLoss:'Cause of Loss',shipType:'Ship Type',tonnage:'Tonnage',crew:'Crew',depth:'Depth',coordinates:'Coordinates',estimatedTreasure:'Est. Treasure Value',historicalNotes:'Historical Notes',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Wrecks',statTreasure:'Est. Treasure',statEra:'Era',statCorridor:'Age of Discoveries',wotdLabel:'Featured Wreck',contactTitle:'Contact & Collaborate',contactUs:'Contact',contactName:'Name',contactEmail:'Email',contactSubject:'Subject',contactMessage:'Message',contactSend:'Send Message',contactSuccess:"Message received. We'll respond within 48 hours.",aboutTitle:'About the Data',timeline:'Timeline',routes:'Routes'},
-  pt:{title:'Era dos Descobrimentos',subtitle:'Perdidos no Mar \u2014 1482\u20131855 \u00b7 Atl\u00e2ntico \u00b7 Oceano \u00cdndico \u00b7 Pac\u00edfico',filterTitle:'Filtrar Naufr\u00e1gios',labelEra:'Era',labelFlag:'Bandeira',labelCargo:'Carga Principal',labelStatus:'Estado',labelSearch:'Pesquisar navio, capit\u00e3o, carga\u2026',allEras:'Todas as Eras',allNations:'Todas as Na\u00e7\u00f5es',allCargo:'Toda a Carga',allStatus:'Todos',resetFilters:'Limpar Filtros',captain:'Capit\u00e3o',yearLost:'Ano do Naufr\u00e1gio',departure:'Partiu de',destination:'Destino',causeOfLoss:'Causa do Naufr\u00e1gio',shipType:'Tipo de Navio',tonnage:'Tonelagem',crew:'Tripula\u00e7\u00e3o',depth:'Profundidade',coordinates:'Coordenadas',estimatedTreasure:'Valor do Tesouro Est.',historicalNotes:'Notas Hist\u00f3ricas',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Naufr\u00e1gios',statTreasure:'Tesouro Est.',statEra:'Era',statCorridor:'Era dos Descobrimentos',wotdLabel:'Naufr\u00e1gio em Destaque',contactTitle:'Contacte & Colabore',contactUs:'Contactar',contactName:'Nome',contactEmail:'Email',contactSubject:'Assunto',contactMessage:'Mensagem',contactSend:'Enviar Mensagem',contactSuccess:'Mensagem recebida. Responderemos em 48 horas.',aboutTitle:'Sobre os Dados',timeline:'Cronologia',routes:'Rotas'},
-  es:{title:'Era de los Descubrimientos',subtitle:'Perdidos en el Mar \u2014 1482\u20131855 \u00b7 Atl\u00e1ntico \u00b7 Oc\u00e9ano \u00cdndico \u00b7 Pac\u00edfico',filterTitle:'Filtrar Naufragios',labelEra:'Era',labelFlag:'Bandera',labelCargo:'Carga Principal',labelStatus:'Estado',labelSearch:'Buscar barco, capit\u00e1n, carga\u2026',allEras:'Todas las Eras',allNations:'Todas las Naciones',allCargo:'Toda la Carga',allStatus:'Todos',resetFilters:'Restablecer Filtros',captain:'Capit\u00e1n',yearLost:'A\u00f1o del Naufragio',departure:'Parti\u00f3 de',destination:'Destino',causeOfLoss:'Causa del Naufragio',shipType:'Tipo de Barco',tonnage:'Tonelaje',crew:'Tripulaci\u00f3n',depth:'Profundidad',coordinates:'Coordenadas',estimatedTreasure:'Valor del Tesoro Est.',historicalNotes:'Notas Hist\u00f3ricas',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Naufragios',statTreasure:'Tesoro Est.',statEra:'Era',statCorridor:'Era de los Descubrimientos',wotdLabel:'Naufragio Destacado',contactTitle:'Contacte & Colabore',contactUs:'Contactar',contactName:'Nombre',contactEmail:'Email',contactSubject:'Asunto',contactMessage:'Mensaje',contactSend:'Enviar Mensaje',contactSuccess:'Mensaje recibido. Responderemos en 48 horas.',aboutTitle:'Sobre los Datos',timeline:'Cronolog\u00eda',routes:'Rutas'}
+  en:{title:'Age of Discoveries',subtitle:'Lost at Sea \u2014 1482\u20131855 \u00b7 Atlantic \u00b7 Indian Ocean \u00b7 Pacific',filterTitle:'Filter Wrecks',labelEra:'Era',labelFlag:'Flag',labelCargo:'Primary Cargo',labelStatus:'Status',labelSearch:'Search ship, captain, cargo\u2026',allEras:'All Eras',allNations:'All Nations',allCargo:'All Cargo',allStatus:'All',resetFilters:'Reset Filters',captain:'Captain',yearLost:'Year Lost',departure:'Departed',destination:'Destination',causeOfLoss:'Cause of Loss',shipType:'Ship Type',tonnage:'Tonnage',crew:'Crew',depth:'Depth',coordinates:'Coordinates',estimatedTreasure:'Est. Treasure Value',historicalNotes:'Historical Notes',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Wrecks',statTreasure:'Sourced records',statEra:'Era',statCorridor:'Age of Discoveries',wotdLabel:'Featured Wreck',contactTitle:'Contact & Collaborate',contactUs:'Contact',contactName:'Name',contactEmail:'Email',contactSubject:'Subject',contactMessage:'Message',contactSend:'Send Message',contactSuccess:"Message submitted.",aboutTitle:'About the Data',timeline:'Timeline',routes:'Routes'},
+  pt:{title:'Era dos Descobrimentos',subtitle:'Perdidos no Mar \u2014 1482\u20131855 \u00b7 Atl\u00e2ntico \u00b7 Oceano \u00cdndico \u00b7 Pac\u00edfico',filterTitle:'Filtrar Naufr\u00e1gios',labelEra:'Era',labelFlag:'Bandeira',labelCargo:'Carga Principal',labelStatus:'Estado',labelSearch:'Pesquisar navio, capit\u00e3o, carga\u2026',allEras:'Todas as Eras',allNations:'Todas as Na\u00e7\u00f5es',allCargo:'Toda a Carga',allStatus:'Todos',resetFilters:'Limpar Filtros',captain:'Capit\u00e3o',yearLost:'Ano do Naufr\u00e1gio',departure:'Partiu de',destination:'Destino',causeOfLoss:'Causa do Naufr\u00e1gio',shipType:'Tipo de Navio',tonnage:'Tonelagem',crew:'Tripula\u00e7\u00e3o',depth:'Profundidade',coordinates:'Coordenadas',estimatedTreasure:'Valor do Tesouro Est.',historicalNotes:'Notas Hist\u00f3ricas',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Naufr\u00e1gios',statTreasure:'Registos com fonte',statEra:'Era',statCorridor:'Era dos Descobrimentos',wotdLabel:'Naufr\u00e1gio em Destaque',contactTitle:'Contacte & Colabore',contactUs:'Contactar',contactName:'Nome',contactEmail:'Email',contactSubject:'Assunto',contactMessage:'Mensagem',contactSend:'Enviar Mensagem',contactSuccess:'Mensagem recebida. Responderemos em 48 horas.',aboutTitle:'Sobre os Dados',timeline:'Cronologia',routes:'Rotas'},
+  es:{title:'Era de los Descubrimientos',subtitle:'Perdidos en el Mar \u2014 1482\u20131855 \u00b7 Atl\u00e1ntico \u00b7 Oc\u00e9ano \u00cdndico \u00b7 Pac\u00edfico',filterTitle:'Filtrar Naufragios',labelEra:'Era',labelFlag:'Bandera',labelCargo:'Carga Principal',labelStatus:'Estado',labelSearch:'Buscar barco, capit\u00e1n, carga\u2026',allEras:'Todas las Eras',allNations:'Todas las Naciones',allCargo:'Toda la Carga',allStatus:'Todos',resetFilters:'Restablecer Filtros',captain:'Capit\u00e1n',yearLost:'A\u00f1o del Naufragio',departure:'Parti\u00f3 de',destination:'Destino',causeOfLoss:'Causa del Naufragio',shipType:'Tipo de Barco',tonnage:'Tonelaje',crew:'Tripulaci\u00f3n',depth:'Profundidad',coordinates:'Coordenadas',estimatedTreasure:'Valor del Tesoro Est.',historicalNotes:'Notas Hist\u00f3ricas',histNoteDisclaimer:'Historical notes in English / Notas hist\u00f3ricas em ingl\u00eas / Notas hist\u00f3ricas en ingl\u00e9s',statWrecks:'Naufragios',statTreasure:'Registros con fuente',statEra:'Era',statCorridor:'Era de los Descubrimientos',wotdLabel:'Naufragio Destacado',contactTitle:'Contacte & Colabore',contactUs:'Contactar',contactName:'Nombre',contactEmail:'Email',contactSubject:'Asunto',contactMessage:'Mensaje',contactSend:'Enviar Mensaje',contactSuccess:'Mensaje recibido. Responderemos en 48 horas.',aboutTitle:'Sobre los Datos',timeline:'Cronolog\u00eda',routes:'Rutas'}
 };
 let currentLang = navigator.language.startsWith('pt')?'pt':navigator.language.startsWith('es')?'es':'en';
 function t(k){ return (T[currentLang]||{})[k] || T.en[k] || k; }
