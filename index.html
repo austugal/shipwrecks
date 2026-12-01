@@ -231,6 +231,8 @@ html,body{height:100%;overflow:hidden;background:var(--navy);font-family:'Inter'
 
 /* Readable atlas workspace */
 #detail .val,#detail .notes-section p{font-size:1rem!important;line-height:1.65;color:#e5e7eb}#detail .lbl{font-size:.875rem;color:#cfbea0}#detail{width:min(460px,95vw);background:rgba(8,18,32,.98)}#detail-subtitle{font-size:.875rem!important;color:#c9b994!important}.evidence-note{padding:14px;border-left:3px solid #c9a84c;font-size:.875rem;line-height:1.6;background:#172638}.evidence-note a{color:#f0d486}#filters label,#filters select,#filters input,#wrecksCount{font-size:.875rem}#atlas-results{max-height:220px;overflow:auto;margin-top:12px}#atlas-results button{display:block;width:100%;text-align:left;padding:10px;margin:6px 0;background:#15263b;color:#e8e1d0;border:1px solid #43566d;border-radius:6px;font:14px system-ui;cursor:pointer}.data-note{font:14px/1.5 system-ui;color:#ded3bc;border-top:1px solid #43566d;padding-top:10px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8c96b;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#waveCanvas,#astrolabe-wrap,#scanlines{display:none}}
+/* Keyless OpenStreetMap tiles, darkened for the night view */
+.leaflet-tile-pane.night-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55)}
 </style>
 </head>
 <body>
@@ -784,13 +786,13 @@ const map = L.map('map', {
   maxBounds: L.latLngBounds(L.latLng(-90, -540), L.latLng(90, 540))
 });
 
-const NIGHT_TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const DAY_TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const NIGHT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const DAY_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 let tileLayer = L.tileLayer(NIGHT_TILES, {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-  subdomains: 'abcd',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   maxZoom: 10
 }).addTo(map);
+map.getPanes().tilePane.classList.add('night-tiles');
 
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.attribution({ position: 'bottomright', prefix: '' }).addTo(map);
@@ -1234,7 +1236,7 @@ document.getElementById('f-search').addEventListener('input', renderWrecks);
 let isNight = true;
 function toggleDayNight() {
   isNight = !isNight;
-  tileLayer.setUrl(isNight ? NIGHT_TILES : DAY_TILES);
+  map.getPanes().tilePane.classList.toggle('night-tiles', isNight);
   document.getElementById('daynight-btn').textContent = isNight ? '🌙' : '☀️';
 }
 
