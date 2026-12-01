@@ -1,3 +1,5 @@
+![Shipwrecks: a historical atlas of shipwrecks with period filters, narratives and routes. Independent educational map. Coordinates are illustrative, not survey data.](assets/shipwrecks-banner.svg)
+
 # Shipwrecks — historical atlas
 
 An independent educational map by Tiago Fitas, with period filters, historical narratives, routes and multilingual controls.
