@@ -10,9 +10,9 @@ export const kmBetween = (a, b) => Math.acos(Math.min(1, ll2v(a.lat, a.lng).dot(
 
 export const G = {
   scene: new THREE.Scene(), camera: null, cam: { lat: 30, lng: -18, dist: 3.4 }, tgt: { lat: 30, lng: -18, dist: 3.4 },
-  reveal: 0, year: 2030, shift: 0, shiftTgt: 0, idle: 0, auto: true, enabled: false, legends: [], onPick: null, onHover: null, tick: []
+  reveal: 0, year: 2030, shift: 0, shiftTgt: 0, idle: 0, auto: true, enabled: false, legends: [], places: [], onPick: null, onHover: null, tick: []
 };
-let renderer, globeMat, markerMat, markers, clouds, beacon, sunLight;
+let renderer, globeMat, markerMat, markers, clouds, beacon, sunLight, flags;
 const ray = new THREE.Raycaster(), unit = new THREE.Sphere(new THREE.Vector3(), 1);
 const show = new Float32Array(WRECKS.length).fill(1), pos = WRECKS.map(w => ll2v(w.lat, w.lng));
 
@@ -107,7 +107,26 @@ export function resizeGlobe() {
 }
 export function setFilter(fn) { WRECKS.forEach((w, i) => { show[i] = fn(w) ? 1 : 0; }); markers.geometry.attributes.aShow.needsUpdate = true; }
 export function setFound(w) { const a = markers.geometry.attributes.aFound; a.array[w.i] = 1; a.needsUpdate = true; }
-export function showMarkers(v) { markers.visible = v; }
+export function showMarkers(v) { markers.visible = v; if (flags) flags.visible = v; }
+// Pennants for landfalls, colonies and mysteries.
+export function addPlaces(list) {
+  const n = list.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), col = new THREE.Color();
+  list.forEach((p, i) => { const v = ll2v(p.lat, p.lng); G.places.push({ v, data: p }); v.clone().multiplyScalar(1.006).toArray(P, i * 3); col.set(p.type === 'mystery' ? '#b48cff' : (NATIONS[p.flag] || NATIONS.Other).c); col.toArray(C, i * 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(C, 3));
+  flags = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: markerMat.uniforms,
+    vertexShader: `attribute vec3 aColor; uniform float uProj,uDpr,uYear; varying vec3 vC; varying float vA;
+      void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=clamp(.05*uProj/-mv.z,15.*uDpr,34.*uDpr)*step(1440.,uYear); vC=aColor;
+      vA=smoothstep(-.02,.14,dot(normalize(position),normalize(cameraPosition-position))); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA;
+      void main(){ vec2 p=gl_PointCoord; float a=0.; vec3 c=vec3(.08,.05,.02);
+      if(p.x>.44&&p.x<.52&&p.y>.06&&p.y<.56){a=1.; c=vec3(.95,.82,.45);} // pole
+      float t=(p.x-.52)/.44; if(t>0.&&t<1.&&abs(p.y-.2)<.15*(1.-t)+.015){a=1.; c=abs(p.y-.2)<.15*(1.-t)-.03&&t>.06?vC:vec3(.05,.04,.03);} // pennant
+      float d=length(p-vec2(.48,.56)); if(d<.09){a=1.; c=d<.055?vec3(1.):vec3(.05,.04,.03);} // foot
+      if(a<.5) discard; gl_FragColor=vec4(c,vA);
+      #include <colorspace_fragment>
+      }` }));
+  flags.frustumCulled = false; flags.renderOrder = 6; flags.visible = false; G.scene.add(flags);
+}
 export function flyTo(lat, lng, dist) { G.tgt.lat = lat; G.tgt.lng = lng; if (dist) G.tgt.dist = dist; G.idle = 0; }
 export function select(lat, lng) {
   if (lat == null) { beacon.visible = false; return; }
@@ -125,6 +144,7 @@ function hit(x, y) {
   if (out.legend) return out;
   best = Math.cos(1.9 * D2R * k);
   for (let i = 0; i < pos.length; i++) { if (show[i] < 0.5 || WRECKS[i].year > G.year) continue; const d = p.dot(pos[i]); if (d > best) { best = d; out.wreck = WRECKS[i]; } }
+  if (flags && flags.visible) for (const F of G.places) { const d = p.dot(F.v); if (d > best) { best = d; out.place = F.data; out.wreck = null; } }
   return out;
 }
 function bindInput() {

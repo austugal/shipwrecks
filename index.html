@@ -17,7 +17,7 @@
 <meta name="twitter:creator" content="@itsshowtime4u">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cinzel+Decorative:wght@700;900&family=Alegreya:ital,wght@0,500;0,700;1,500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/main.css">
 <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
 </head>
@@ -31,20 +31,20 @@
   <header class="gate-head">
     <p class="kicker">An Age of Discovery adventure</p>
     <h1>Lost <i>at</i> Sea</h1>
-    <p class="tag">The Shipwreck Chronicles</p>
+    <p class="tag"><span>The Shipwreck Chronicles</span></p>
   </header>
-  <div id="gate-card" class="plate"></div>
+  <div id="gate-card" class="plate paper"></div>
 </section>
 
 <div id="hud" hidden>
   <header id="topbar">
     <div class="brand"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-1 5.8V10H8v2h3v7.9A6 6 0 0 1 6 14H4a8 8 0 0 0 16 0h-2a6 6 0 0 1-5 5.9V12h3v-2h-3V7.8A3 3 0 0 0 12 2z"/></svg><b>Lost <i>at</i> Sea</b></div>
-    <div class="stats">
+    <div class="stats"><button id="b-nation" class="crest" title="Your flag. Click to change"></button>
       <span class="stat" title="Wrecks you have logged"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2.5 4h-13zM11 3v12H5zM13 6v9h6z"/></svg><b id="st-found">0</b><small id="st-total"></small></span>
       <span class="stat coin" title="Doubloons"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#7a5510" stroke-width="1.5"/></svg><b id="st-gold">0</b></span>
       <span class="stat rank" title="Your rank"><b id="st-rank">Cabin Boy</b></span>
     </div>
-    <div class="tools"><button id="b-sound" class="tool">Sound on</button><a class="tool" href="classic.html" title="The original map with Portuguese and Spanish">Classic atlas</a></div>
+    <div class="tools"><button id="b-sound" class="tool">Sound on</button></div>
   </header>
 
   <aside id="side" class="plate" aria-live="polite"><header><h2 id="side-title"></h2><button class="x" id="side-x" aria-label="Close">&times;</button></header><div id="side-body"></div></aside>
@@ -52,21 +52,15 @@
 
   <div id="timeline" class="plate"><button id="tl-play" class="rnd" aria-label="Play through time">&#9654;</button><input type="range" id="tl" min="1480" max="2025" value="2025" aria-label="Year"><output id="tl-year">All years</output></div>
 
-  <nav id="dock" aria-label="Main">
-    <button data-v="voyage"><span><svg viewBox="0 0 24 24"><path d="M3 17h18l-2.5 4h-13zM11 3v12H5zM13 6v9h6z"/></svg></span>Voyage</button>
-    <button data-v="atlas"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5l2.5 7L12 19l-2.5-7z"/></svg></span>Atlas</button>
-    <button data-v="legends"><span><svg viewBox="0 0 24 24"><path d="M11 22v-9H8a4 4 0 0 1-4-4V3h2v6a2 2 0 0 0 2 2h3V2h2v9h3a2 2 0 0 0 2-2V3h2v6a4 4 0 0 1-4 4h-3v9z"/></svg></span>Legends</button>
-    <button data-v="trials"><span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.6"/><circle cx="15" cy="15" r="1.6"/><circle cx="15" cy="9" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span>Trials</button>
-    <button data-v="log"><span><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM8 7h8v2H8zM8 11h8v2H8z"/></svg></span>Logbook</button>
-  </nav>
+  <nav id="dock" aria-label="Main"></nav>
 
-  <div id="cine"><div class="bar top"></div><div class="bar bot"></div><div id="cine-box" class="plate"></div></div>
+  <div id="cine"><div class="bar top"></div><div class="bar bot"></div><div id="cine-box" class="plate paper"></div></div>
   <div id="huntbar" class="plate" hidden></div>
 </div>
 
 <div id="modal" hidden><div class="sheet plate"><header><h2 id="modal-title"></h2><button class="x" id="modal-x" aria-label="Close">&times;</button></header><div id="modal-body"></div></div></div>
 <div id="tip"></div><div id="toasts" aria-live="polite"></div>
-<noscript><p style="padding:2rem;color:#e9d8ac;font:18px Georgia">This adventure needs JavaScript. The <a href="classic.html" style="color:#f3d98b">classic atlas</a> is here.</p></noscript>
+<noscript><p style="padding:2rem;color:#e9d8ac;font:18px Georgia">This adventure needs JavaScript.</p></noscript>
 <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>

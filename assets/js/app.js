@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { S, save, on, addGold, rank, WRECKS, NATIONS, byName, markFound } from './state.js';
 import { startAudio, toggleMute, sfx } from './audio.js';
 import { paintParchment } from './paint.js';
-import { G, initGlobe, updateGlobe, resizeGlobe, flyTo, select, setFilter, setFound, showMarkers, ll2v } from './globe.js';
+import { G, initGlobe, updateGlobe, resizeGlobe, flyTo, select, setFilter, setFound, showMarkers, addPlaces, ll2v } from './globe.js';
+import { places, shield, pickNation, checkMissions, missionsHtml, maybeEvent } from './realm.js';
 import { initLife } from './life.js';
 import { Chest, initChest, updateChest, resizeChest } from './chest.js';
 import { initGate } from './gate.js';
 import { CHAPTERS, LEGENDS } from './data-lore.js';
-import { $, esc, toast, initModal, coord } from './ui.js';
+import { $, esc, toast, initModal, coord, icon, era } from './ui.js';
 import { quiz, hunt, match } from './games.js';
 
 let renderer, mode = 'gate', last = 0, time = 0, intro = -1, playing = false, ptr = 0, view = null, lastRank = rank().i;
@@ -18,12 +19,12 @@ const filt = { q: '', nations: new Set(Object.keys(NATIONS)), cargo: '', status:
 async function boot() {
   const canvas = $('#gl');
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { $('#loading').innerHTML = '<p>This adventure needs WebGL.</p><p><a href="classic.html">Open the classic atlas</a></p>'; return; }
+  catch (e) { $('#loading').innerHTML = '<p>This adventure needs a browser with WebGL switched on.</p>'; return; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false);
   await Promise.race([document.fonts && document.fonts.load ? document.fonts.load('italic 40px "IM Fell English"').catch(() => 0) : 0, new Promise(r => setTimeout(r, 1500))]);
   const big = Math.min(renderer.capabilities.maxTextureSize, innerWidth < 800 ? 2048 : 4096), parch = document.createElement('canvas');
   parch.width = big; parch.height = big / 2; paintParchment(parch);
-  initChest(parch); initGlobe(renderer, parch); initLife(); initModal(); buildHud(); initGate(enterWorld);
+  initChest(parch); initGlobe(renderer, parch); initLife(); addPlaces(places); initModal(); buildHud(); initGate(enterWorld);
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); resizeChest(); resizeGlobe(); });
   document.addEventListener('pointerdown', () => startAudio(), { once: true });
   $('#loading').classList.add('out'); setTimeout(() => $('#loading').remove(), 1000);
@@ -33,7 +34,7 @@ async function boot() {
 function frame(ms) {
   const dt = Math.min(0.05, (ms - last) / 1000 || 0.016); last = ms; time += dt;
   if (mode === 'gate') { updateChest(dt, time); renderer.render(Chest.scene, Chest.camera); return; }
-  if (intro >= 0) { intro += dt; const k = Math.min(1, intro / 7); G.reveal = k * k * (3 - 2 * k); G.year = 1450 + 580 * k; if (k >= 1) { intro = -1; G.year = 2030; toast(`${WRECKS.length} wrecks charted. Your voyage begins, Captain.`); if (!view) openSide('voyage'); } }
+  if (intro >= 0) { intro += dt; const k = Math.min(1, intro / 7); G.reveal = k * k * (3 - 2 * k); G.year = 1450 + 580 * k; if (k >= 1) { intro = -1; G.year = 2030; toast(`${WRECKS.length} wrecks charted. Your voyage begins, Captain.`); if (!S.nation) pickNation(() => { if (!view) openSide('voyage'); }); else if (!view) openSide('voyage'); } }
   if (playing) stepTime(dt);
   updateGlobe(dt, time); renderer.render(G.scene, G.camera);
 }
@@ -56,28 +57,33 @@ function buildHud() {
   $('#b-sound').onclick = () => { startAudio(); $('#b-sound').textContent = toggleMute() ? 'Sound off' : 'Sound on'; };
   on((ev, d) => {
     if (ev === 'gold') { stats(true); sfx.coin(); toast(`+${d.n} doubloons · ${d.why}`); const r = rank(); if (r.i > lastRank) { lastRank = r.i; setTimeout(() => { toast(`Promoted to ${r.name}`); sfx.right(); }, 900); } }
-    if (ev === 'found') stats();
+    if (ev === 'found' || ev === 'refresh') stats();
+    if (ev === 'nation') crest();
+    if (ev === 'found') maybeEvent();
+    checkMissions();
   });
+  crest(); $('#b-nation').onclick = () => { sfx.click(); pickNation(); };
+  $('#dock').innerHTML = [['voyage', 'ship', 'Voyage'], ['atlas', 'compass', 'Atlas'], ['discover', 'flag', 'Discoveries'], ['legends', 'trident', 'Legends'], ['trials', 'swords', 'Trials'], ['missions', 'scroll', 'Missions']].map(b => `<button data-v="${b[0]}"><span>${icon(b[1])}</span><em>${b[2]}</em></button>`).join('');
   document.querySelectorAll('#dock button').forEach(b => { b.onclick = () => { sfx.click(); view === b.dataset.v ? closeSide() : openSide(b.dataset.v); }; });
   $('#side-x').onclick = closeSide; $('#card-x').onclick = closeCard;
   const tl = $('#tl'); tl.oninput = () => { playing = false; $('#tl-play').innerHTML = '&#9654;'; setYear(+tl.value); };
   $('#tl-play').onclick = () => { playing = !playing; $('#tl-play').innerHTML = playing ? '&#10073;&#10073;' : '&#9654;'; if (playing && +tl.value >= 2025) { tl.value = 1480; setYear(1480); } sfx.click(); };
   G.onHover = (h, x, y) => {
-    const tip = $('#tip'), o = h && (h.legend || h.wreck);
+    const tip = $('#tip'), o = h && (h.legend || h.place || h.wreck);
     if (!o || document.body.classList.contains('hunt')) { tip.classList.remove('on'); $('#gl').style.cursor = 'grab'; return; }
-    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : `${esc(o.name)}<small>${o.year}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
+    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : h.place ? `${esc(o.name)}<small>${esc(o.year)}</small>` : `${esc(o.name)}<small>${o.year}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
   };
   G.onPick = pickDefault;
 }
-export function pickDefault(h) { if (!h) return; if (h.legend) openLegend(h.legend); else if (h.wreck) openWreck(h.wreck); else closeCard(); }
+export function pickDefault(h) { if (!h) return; if (h.legend) openLegend(h.legend); else if (h.place) openPlace(h.place); else if (h.wreck) openWreck(h.wreck); else closeCard(); }
 function setYear(v) {
-  G.year = v >= 2025 ? 2030 : v; $('#tl-year').textContent = v >= 2025 ? 'All years' : 'Year ' + Math.round(v);
+  G.year = v >= 2025 ? 2030 : v; $('#tl-year').innerHTML = v >= 2025 ? 'All years' : `${Math.round(v)}<small>${era(v)}</small>`;
   ptr = WRECKS.findIndex(w => w.year > v); if (ptr < 0) ptr = WRECKS.length;
 }
 let lastPing = 0;
 function stepTime(dt) {
   const tl = $('#tl'); let v = +tl.value + dt * 16; if (v >= 2025) { v = 2025; playing = false; $('#tl-play').innerHTML = '&#9654;'; }
-  tl.value = v; G.year = v >= 2025 ? 2030 : v; $('#tl-year').textContent = v >= 2025 ? 'All years' : 'Year ' + Math.round(v);
+  tl.value = v; G.year = v >= 2025 ? 2030 : v; $('#tl-year').innerHTML = v >= 2025 ? 'All years' : `${Math.round(v)}<small>${era(v)}</small>`;
   while (ptr < WRECKS.length && WRECKS[ptr].year <= v) { ptr++; if (time - lastPing > 0.16) { lastPing = time; sfx.ping(); } }
 }
 
@@ -85,7 +91,7 @@ function stepTime(dt) {
 function closeSide() { $('#side').classList.remove('open'); document.querySelectorAll('#dock button').forEach(b => b.classList.remove('on')); view = null; }
 function openSide(v) {
   view = v; document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  const body = $('#side-body'), title = { voyage: 'The Voyage', atlas: 'Atlas of Wrecks', legends: 'Legends of the Deep', trials: 'Trials', log: "Captain's Logbook" }[v];
+  const body = $('#side-body'), title = { voyage: 'The Voyage', atlas: 'Atlas of Wrecks', legends: 'Legends of the Deep', trials: 'Trials', discover: 'Discoveries', missions: 'Missions and Logbook' }[v];
   $('#side-title').textContent = title; $('#side').classList.add('open'); if (innerWidth <= 900) closeCard();
   if (v === 'voyage') {
     body.innerHTML = `<p style="margin-bottom:12px">Eight chapters. Three centuries. Sit back and let the story sail you around the world.</p>` + CHAPTERS.map((c, i) => `<button class="tile ${S.chapters.includes(c.id) ? 'done' : ''}" data-i="${i}"><span class="n">${c.n}</span><b>${esc(c.title)}</b><small>${esc(c.place)} · ${esc(c.year)}</small></button>`).join('');
@@ -101,21 +107,25 @@ function openSide(v) {
     body.querySelectorAll('.chip').forEach(c => { c.onclick = () => { const k = c.dataset.n; filt.nations.has(k) ? filt.nations.delete(k) : filt.nations.add(k); c.classList.toggle('on'); sfx.click(); applyFilter(); }; });
     applyFilter();
   } else if (v === 'legends') {
-    body.innerHTML = `<p style="margin-bottom:12px">Twelve creatures and curses roam your globe. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n"></span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
+    body.innerHTML = `<p style="margin-bottom:12px">Twelve creatures and curses roam your globe. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n">${icon(L.kind === 'ghost' || L.kind === 'fire' ? 'ship' : L.kind === 'whirl' || L.kind === 'storm' ? 'compass' : 'trident')}</span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
     body.querySelectorAll('.tile').forEach(b => { b.onclick = () => openLegend(LEGENDS.find(L => L.id === b.dataset.id)); });
   } else if (v === 'trials') {
-    body.innerHTML = `<button class="tile" id="t-quiz"><b>The Captain's Exam</b><small>Eight questions on ships, storms and sea lore. 15 doubloons for each right answer.</small></button>
-    <button class="tile" id="t-hunt"><b>Wreck Hunt</b><small>The markers vanish. Point to where the ship went down. The closer you are, the richer you get.</small></button>
-    <button class="tile" id="t-match"><b>Sailor's Memory</b><small>Match the pairs before the watch ends. Good for small deckhands.</small></button>
-    <button class="tile" id="t-gate"><b>The Captain's Chest</b><small>Lock the chest again and replay the three entrance trials.</small></button>`;
+    body.innerHTML = `<button class="tile" id="t-quiz"><span class="n">${icon('quill')}</span><b>The Captain's Exam</b><small>Eight questions on ships, storms and sea lore. 15 doubloons for each right answer.</small></button>
+    <button class="tile" id="t-hunt"><span class="n">${icon('compass')}</span><b>Wreck Hunt</b><small>The markers vanish. Point to where the ship went down. The closer you are, the richer you get.</small></button>
+    <button class="tile" id="t-match"><span class="n">${icon('cards')}</span><b>Sailor's Memory</b><small>Match the pairs before the watch ends. Good for small deckhands.</small></button>
+    <button class="tile" id="t-gate"><span class="n">${icon('chest')}</span><b>The Captain's Chest</b><small>Lock the chest again and replay the three entrance trials.</small></button>`;
     $('#t-quiz').onclick = quiz; $('#t-hunt').onclick = () => { closeSide(); closeCard(); hunt(pickDefault); }; $('#t-match').onclick = match; $('#t-gate').onclick = () => location.reload();
+  } else if (v === 'discover') {
+    const lab = { landfall: 'first landfalls', colony: 'colonies and trading posts', mystery: 'unsolved mysteries' };
+    body.innerHTML = `<p style="margin-bottom:12px">Who got there first? Pennants on the globe mark the first landfalls, the colonies that followed and a few mysteries nobody has settled.</p>` + Object.keys(lab).map(t => `<p class="count">${lab[t]}</p>` + places.filter(p => p.type === t).map(p => `<button class="tile ${S.places.includes(p.id) ? 'done' : ''}" data-id="${p.id}"><span class="n crest">${shield(p.flag, 30)}</span><b>${esc(p.name)}</b><small>${esc(p.who)} · ${esc(p.year)}</small></button>`).join('')).join('');
+    body.querySelectorAll('.tile').forEach(b => { b.onclick = () => openPlace(places.find(p => p.id === b.dataset.id)); });
   } else {
     const r = rank(), pct = r.next ? Math.round(S.gold / r.next * 100) : 100;
     body.innerHTML = `<p class="eyebrow">rank</p><h3 style="font-size:24px">${r.name}</h3><div class="bar2"><i style="width:${pct}%"></i></div>
     <p class="foot">${r.next ? `${r.next - S.gold} doubloons to ${r.nextName}.` : 'There is no higher rank on any ocean.'}</p>
     <div class="grid"><div><small>doubloons</small><b>${S.gold}</b></div><div><small>wrecks logged</small><b>${S.found.length} / ${WRECKS.length}</b></div><div><small>chapters</small><b>${S.chapters.length} / ${CHAPTERS.length}</b></div><div><small>legends found</small><b>${S.legends.length} / ${LEGENDS.length}</b></div>
     <div><small>best exam</small><b>${S.best.quiz != null ? S.best.quiz + ' / 8' : 'Not sat'}</b></div><div><small>best hunt</small><b>${S.best.hunt != null ? S.best.hunt + ' / 500' : 'Not sailed'}</b></div></div>
-    <p class="foot">Progress is saved in this browser.</p><button class="btn sm" id="l-reset">Reset my progress</button>`;
+    ${missionsHtml()}<p class="foot">Progress is saved in this browser.</p><button class="btn sm" id="l-reset">Reset my progress</button>`;
     $('#l-reset').onclick = e => { if (e.target.dataset.sure) { localStorage.removeItem('lostatsea.v2'); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Press again to confirm'; } };
   }
 }
@@ -145,6 +155,15 @@ function openWreck(w) {
   <p class="notes">${esc(w.historicalNotes)}</p>${w.legacy && w.status !== 'Discovered' ? '<p class="foot">Carried over from the original atlas. The position is approximate and this record has not been checked against the archives.</p>' : ''}
   <div class="near"><p class="count">nearby wrecks</p>${near.map(rowHtml).join('')}</div>`);
   wireRows($('#card-body'));
+}
+function crest() { $('#b-nation').innerHTML = shield(S.nation || 'Other', 30); }
+function openPlace(P) {
+  if (!S.places.includes(P.id)) { S.places.push(P.id); save(); addGold(10, 'Discovery charted'); }
+  select(P.lat, P.lng); flyTo(P.lat, P.lng, 2.3); sfx.page();
+  const c = P.type === 'mystery' ? '#b48cff' : (NATIONS[P.flag] || NATIONS.Other).c, lab = { landfall: 'First landfall', colony: 'Colony', mystery: 'Mystery' }[P.type];
+  showCard(`<div class="banner" style="--c:${c}"><span>${lab}</span><em>${esc(P.year)}</em></div><div class="who">${shield(P.flag, 44)}<div><h2>${esc(P.name)}</h2><p class="sub">${esc(P.who)}</p></div></div>
+  <p class="notes">${esc(P.text)}</p><div class="grid"><div><small>position</small><b>${coord(P.lat, P.lng)}</b></div></div>`);
+  if (view === 'discover') openSide('discover');
 }
 function openLegend(L) {
   if (!S.legends.includes(L.id)) { S.legends.push(L.id); save(); addGold(15, 'Legend uncovered'); }

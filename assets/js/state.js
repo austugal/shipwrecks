@@ -3,9 +3,10 @@ import { WRECKS_BASE } from './data-wrecks.js';
 import { EXTRA_1 } from './data-extra-1.js';
 import { EXTRA_2 } from './data-extra-2.js';
 import { EXTRA_3 } from './data-extra-3.js';
+import { EXTRA_4 } from './data-extra-4.js';
 
 const KEY = 'lostatsea.v2';
-const def = { gold: 0, found: [], chapters: [], legends: [], gate: false, mute: false, best: {} };
+const def = { gold: 0, found: [], chapters: [], legends: [], gate: false, mute: false, best: {}, nation: null, missions: [], places: [] };
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 export const S = Object.assign({}, def, load());
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } }
@@ -39,18 +40,19 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
 
 function build() {
   const seen = new Set(), out = [];
-  for (const w of WRECKS_BASE) {
-    const k = norm(w.name) + w.year;
-    if (seen.has(k)) continue; seen.add(k);
-    for (const k in w) if (typeof w[k] === 'string') w[k] = w[k].replace(/\s*\u2014\s*/g, ', ');
-    out.push(Object.assign({}, w, { legacy: true, status: w.status === 'Discovered' ? 'Discovered' : 'Unlocated' }));
-  }
   let id = 1000;
-  for (const r of [...EXTRA_1, ...EXTRA_2, ...EXTRA_3]) {
+  for (const r of [...EXTRA_1, ...EXTRA_2, ...EXTRA_3, ...EXTRA_4]) {
     const k = norm(r[0]) + r[2];
     if (seen.has(k)) continue; seen.add(k);
     out.push({ id: id++, name: r[0], flag: r[1], year: r[2], lat: r[3], lng: r[4], shipType: r[5], cargo: r[6],
       causeOfLoss: r[7], status: STATUS[r[8]], depth: r[9], historicalNotes: r[10] });
+  }
+  // older records are kept unless a documented entry above covers the same ship
+  for (const w of WRECKS_BASE) {
+    const k = norm(w.name) + w.year;
+    if (seen.has(k)) continue; seen.add(k);
+    for (const f in w) if (typeof w[f] === 'string') w[f] = w[f].replace(/\s*\u2014\s*/g, ', ');
+    out.push(Object.assign({}, w, { legacy: true, status: w.status === 'Discovered' ? 'Discovered' : 'Unlocated' }));
   }
   out.sort((a, b) => a.year - b.year);
   out.forEach((w, i) => { w.i = i; });
@@ -60,5 +62,5 @@ export const WRECKS = build();
 export const byName = n => WRECKS.find(w => w.name === n);
 export function markFound(w) {
   if (S.found.includes(w.id)) return false;
-  S.found.push(w.id); save(); addGold(5, 'Wreck logged'); emit('found', w); return true;
+  S.found.push(w.id); save(); const own = S.nation && w.flag === S.nation; addGold(own ? 10 : 5, own ? 'A wreck of your own flag' : 'Wreck logged'); emit('found', w); return true;
 }
