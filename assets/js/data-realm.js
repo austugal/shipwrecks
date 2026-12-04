@@ -32,6 +32,16 @@ export const PLACES = [
 ['batavia','colony','Batavia','Netherlands','1619',-6.13,106.81,'Jan Pieterszoon Coen','Headquarters of the Dutch East India Company, the first great corporation. Today it is Jakarta.'],
 ['jamestown','colony','Jamestown','England','1607',37.21,-76.78,'The Virginia Company','The first English colony in America to survive, barely. In the winter of 1609 the settlers ate their horses, then their shoes. The fleet sent to save them was scattered by a hurricane. See the Sea Venture.'],
 ['quebec','colony','Québec','France','1608',46.81,-71.2,'Samuel de Champlain','A wooden fort where the great river narrows. Of 28 men, 8 lived through the first winter.'],
+['cocos','treasure','Cocos Island','Pirates','1820',5.53,-87.06,'The Treasure of Lima','With rebels at the gates, the Spanish of Lima loaded the cathedral\'s gold onto a British ship, the Mary Dear. Her captain cut the guards\' throats and is said to have buried it all here. More than 300 expeditions have dug for it. One hunter stayed 19 years.'],
+['oak','treasure','Oak Island','Pirates','since 1795',44.51,-64.29,'The Money Pit','Three boys found a hollow in the ground and started digging. They hit a layer of logs every three metres. People have been digging ever since, and the shaft has flooded every time. Six of them have died. Nobody knows what is down there, if anything.'],
+['gardiners','treasure','Gardiners Island','Pirates','1699',41.09,-72.1,'Captain Kidd','The only pirate treasure known for certain to have been buried. Kidd left gold, silver and rubies here on his way to clear his name in Boston. The governor dug it up and used it as evidence to hang him.'],
+['norman','treasure','Norman Island','Pirates','1750',18.32,-64.62,'The mutineers of the Guadalupe','A Spanish galleon\'s crew ran off with 55 chests of silver and buried them in the sea caves here. Most was recovered within months. Robert Louis Stevenson heard the story from a relative and wrote Treasure Island.'],
+['stemarie','treasure','Île Sainte-Marie','Pirates','1690s',-17.0,49.85,'The pirate republic','A thousand pirates lived on this island off Madagascar, raiding the Mughal treasure ships. Their cemetery is still there, with a skull and crossbones on one of the stones.'],
+['labuse','treasure','Mahé, Seychelles','Pirates','1730',-4.62,55.45,'La Buse\'s cryptogram','Olivier Levasseur took a Portuguese treasure ship carrying the Viceroy of Goa and a cross of gold and diamonds. On the gallows he is said to have thrown a coded note into the crowd and shouted: find my treasure, whoever can understand it. The cipher has never been solved.'],
+['tortuga','treasure','Tortuga','Pirates','1630',20.05,-72.8,'The Brethren of the Coast','A turtle-shaped rock off Hispaniola where French and English hunters turned buccaneer. They took their name from the boucan, the frame they smoked meat on.'],
+['portroyal','treasure','Port Royal','England','7 June 1692',17.94,-76.84,'The wickedest city on Earth','The richest town in the Americas, built by pirates on a spit of sand. At 11:43 in the morning an earthquake turned the sand to liquid and two thirds of the city slid into the harbour. A pocket watch found on the seabed stopped at that minute.'],
+['crusoe','treasure','Robinson Crusoe Island','Spain','1704',-33.64,-78.85,'Alexander Selkirk','A Scottish sailor quarrelled with his captain and asked to be put ashore. He lived here alone for four years and four months and gave Daniel Defoe his most famous character. A treasure of Spanish gold is also said to be buried on the island.'],
+['trindade','treasure','Trindade','Pirates','1821',-20.5,-29.32,'The treasure of the Cathedral','A volcanic rock a thousand kilometres off Brazil. A dying pirate swore that the church plate of Lima lay buried under a landslide here. An English expedition dug for three months in 1889 and found land crabs.'],
 ['sydney','colony','Sydney Cove','England','26 January 1788',-33.86,151.21,'Arthur Phillip','Eleven ships, 1,400 people, 15,000 miles. La Pérouse sailed into Botany Bay six days later, exchanged polite visits and sailed off to be wrecked. See La Boussole.']
 ];
 
@@ -48,6 +58,8 @@ export const MISSIONS = [
 { id: 'm8', t: 'Here Be Monsters', d: 'Uncover 6 legends of the deep.', n: 6, s: S => S.legends.length, g: 80 },
 { id: 'm9', t: 'The Whole Story', d: 'Finish all 8 chapters of the Voyage.', n: 8, s: S => S.chapters.length, g: 150 },
 { id: 'm10', t: 'Pass the Exam', d: 'Score 6 or more in the Captain\'s Exam.', n: 6, s: S => S.best.quiz || 0, g: 60 },
+{ id: 'm12', t: 'The Royal Menagerie', d: 'Meet 10 animals or wonders on the globe.', n: 10, s: S => S.fauna.length, g: 80 },
+{ id: 'm13', t: 'X Marks the Spot', d: 'Visit 5 treasure islands.', n: 5, s: S => S.places.filter(id => PLACES.some(p => p[0] === id && p[1] === 'treasure')).length, g: 100 },
 { id: 'm11', t: 'Royal Cartographer', d: 'Log 100 wrecks.', n: 100, f: () => true, g: 300 }
 ];
 

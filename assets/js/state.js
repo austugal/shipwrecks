@@ -6,7 +6,7 @@ import { EXTRA_3 } from './data-extra-3.js';
 import { EXTRA_4 } from './data-extra-4.js';
 
 const KEY = 'lostatsea.v2';
-const def = { gold: 0, found: [], chapters: [], legends: [], gate: false, mute: false, best: {}, nation: null, missions: [], places: [] };
+const def = { gold: 0, found: [], chapters: [], legends: [], gate: false, mute: false, best: {}, nation: null, missions: [], places: [], fauna: [] };
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 export const S = Object.assign({}, def, load());
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } }

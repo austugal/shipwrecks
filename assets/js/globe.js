@@ -12,7 +12,8 @@ export const G = {
   scene: new THREE.Scene(), camera: null, cam: { lat: 30, lng: -18, dist: 3.4 }, tgt: { lat: 30, lng: -18, dist: 3.4 },
   reveal: 0, year: 2030, shift: 0, shiftTgt: 0, idle: 0, auto: true, enabled: false, legends: [], places: [], onPick: null, onHover: null, tick: []
 };
-let renderer, globeMat, markerMat, markers, clouds, beacon, sunLight, flags;
+let renderer, globeMat, markerMat, markers, clouds, beacon, sunLight, flags, maskData;
+export function isLand(lat, lng) { const x = Math.min(2047, Math.max(0, Math.floor((lng + 180) / 360 * 2048))), y = Math.min(1023, Math.max(0, Math.floor((90 - lat) / 180 * 1024))); return maskData[(y * 2048 + x) * 4] > 128; }
 const ray = new THREE.Raycaster(), unit = new THREE.Sphere(new THREE.Vector3(), 1);
 const show = new Float32Array(WRECKS.length).fill(1), pos = WRECKS.map(w => ll2v(w.lat, w.lng));
 
@@ -66,7 +67,7 @@ export function initGlobe(r, parchCanvas) {
   renderer = r;
   const big = Math.min(renderer.capabilities.maxTextureSize, window.innerWidth < 800 ? 2048 : 4096);
   const cw = mk(big, big / 2), cm = mk(2048, 1024), cc = mk(2048, 1024);
-  paintWorld(cw); paintMask(cm); paintClouds(cc);
+  paintWorld(cw); paintMask(cm); paintClouds(cc); maskData = cm.getContext('2d').getImageData(0, 0, 2048, 1024).data;
   G.camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 200);
   globeMat = new THREE.ShaderMaterial({ vertexShader: GLOBE_VS, fragmentShader: GLOBE_FS, uniforms: {
     uWorld: { value: tex(cw, true) }, uParch: { value: tex(parchCanvas, true) }, uMask: { value: tex(cm, false) },
@@ -142,6 +143,8 @@ function hit(x, y) {
   let best = Math.cos(4.2 * D2R * k);
   for (const L of G.legends) { const d = p.dot(L.v); if (d > best) { best = d; out.legend = L.data; } }
   if (out.legend) return out;
+  best = Math.cos(2.4 * D2R * k); for (const A of (G.fauna || [])) { const d = p.dot(A.v); if (d > best) { best = d; out.animal = A.data; } }
+  if (out.animal && G.reveal > 0.9) return out; out.animal = null;
   best = Math.cos(1.9 * D2R * k);
   for (let i = 0; i < pos.length; i++) { if (show[i] < 0.5 || WRECKS[i].year > G.year) continue; const d = p.dot(pos[i]); if (d > best) { best = d; out.wreck = WRECKS[i]; } }
   if (flags && flags.visible) for (const F of G.places) { const d = p.dot(F.v); if (d > best) { best = d; out.place = F.data; out.wreck = null; } }

@@ -4,7 +4,7 @@ import { G, ll2v } from './globe.js';
 import { LEGENDS } from './data-lore.js';
 
 const D2R = Math.PI / 180;
-const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0.05, flatShading: true }, o));
+export const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0.05, flatShading: true }, o));
 
 function sailTex(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -13,13 +13,14 @@ function sailTex(kind) {
   if (kind === 'cross') { x.fillStyle = '#b3171d'; x.fillRect(54, 22, 20, 84); x.fillRect(22, 54, 84, 20); [[64, 22], [64, 106], [22, 64], [106, 64]].forEach(p => { x.beginPath(); x.arc(p[0], p[1], 15, 0, 7); x.fill(); }); x.fillStyle = '#f1e4c2'; x.fillRect(60, 34, 8, 60); x.fillRect(34, 60, 60, 8); }
   if (kind === 'burgundy') { x.strokeStyle = '#b3171d'; x.lineWidth = 12; x.beginPath(); x.moveTo(20, 20); x.lineTo(108, 108); x.moveTo(108, 20); x.lineTo(20, 108); x.stroke(); }
   if (kind === 'pirate') { x.fillStyle = '#e9e9e9'; x.beginPath(); x.arc(64, 54, 22, 0, 7); x.fill(); x.fillRect(52, 66, 24, 16); x.fillStyle = '#15151a'; x.beginPath(); x.arc(55, 52, 6, 0, 7); x.arc(73, 52, 6, 0, 7); x.fill(); x.strokeStyle = '#e9e9e9'; x.lineWidth = 7; x.beginPath(); x.moveTo(30, 92); x.lineTo(98, 112); x.moveTo(98, 92); x.lineTo(30, 112); x.stroke(); }
+  if (kind === 'junk') { x.fillStyle = '#a3382a'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#4a120c'; x.lineWidth = 4; for (let i = 14; i < 128; i += 22) { x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); } }
   if (kind === 'voc') { x.fillStyle = '#e87a1c'; x.fillRect(0, 0, 128, 40); x.fillStyle = '#1f4fa0'; x.fillRect(0, 88, 128, 40); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 export function makeGalleon(kind = 'cross') {
   const g = new THREE.Group(), ghost = kind === 'ghost';
-  const wood = ghost ? new THREE.MeshBasicMaterial({ color: 0x66ffc2, transparent: true, opacity: 0.45, depthWrite: false }) : std(kind === 'pirate' ? 0x2a2019 : 0x6b4424);
+  const wood = ghost ? new THREE.MeshBasicMaterial({ color: 0x66ffc2, transparent: true, opacity: 0.45, depthWrite: false }) : std(kind === 'pirate' ? 0x2a2019 : kind === 'junk' ? 0x4a2a1a : 0x6b4424);
   const dark = ghost ? wood : std(0x3a2414), gold = ghost ? wood : std(0xd9a938, { metalness: 0.6, roughness: 0.35 });
   const hg = new THREE.BoxGeometry(2.4, 0.5, 0.74, 12, 2, 2), p = hg.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -60,6 +61,10 @@ const ROUTES = [
   { kind: 'burgundy', pts: [[19.4, -95.5], [24, -90], [23.6, -82.6], [26, -79.5], [32, -72], [38, -45], [38.6, -29], [36.4, -7]] },
   { kind: 'voc', pts: [[53.3, 4.2], [48, -8], [30, -20], [5, -26], [-25, -28], [-37, -5], [-35.5, 18], [-41, 50], [-40, 90], [-28, 106], [-7, 105.5]] },
   { kind: 'cross', pts: [[38.5, -9.6], [20, -22], [2, -29], [-12.5, -37.5]] },
+  { kind: 'pirate', pts: [[-17, 50.5], [-13, 51], [-11, 46], [-14, 43.5], [-20, 42.5], [-25, 45], [-26, 49], [-20, 51]] },
+  { kind: 'pirate', pts: [[36.5, 4], [37.5, 8], [35.5, 14], [33.5, 16], [34, 20], [36, 17], [38, 10], [37, 3]] },
+  { kind: 'junk', pts: [[21.5, 114], [19, 113], [17, 110.5], [14, 111], [12, 113.5], [15, 117], [19, 118], [21.5, 116]] },
+  { kind: 'junk', pts: [[24, 119], [27, 122], [31, 124], [33, 128], [30, 127], [26, 122.5]] },
   { kind: 'pirate', pts: [[25.3, -77], [22.5, -75], [20.4, -73.6], [18.5, -75.5], [17.6, -77], [19.5, -80], [22, -84.5], [25, -80.5], [26.5, -77.5]] }
 ];
 function addRoutes() {
@@ -83,7 +88,7 @@ function addRoutes() {
 }
 
 // A limb made of nested joints. Rotating each joint a little makes the whole thing writhe.
-function limb(n, len, r0, r1, mat) {
+export function limb(n, len, r0, r1, mat) {
   const root = new THREE.Group(), joints = []; let parent = root;
   for (let i = 0; i < n; i++) {
     const a = r0 + (r1 - r0) * (i / n), b = r0 + (r1 - r0) * ((i + 1) / n), j = new THREE.Group();
@@ -92,7 +97,7 @@ function limb(n, len, r0, r1, mat) {
   }
   root.userData.joints = joints; root.userData.tip = parent; return root;
 }
-function creature(kind) {
+export function creature(kind, col) {
   const g = new THREE.Group(); let anim = () => {};
   if (kind === 'kraken') {
     const mat = std(0xb23a2e), arms = [];
@@ -126,6 +131,16 @@ function creature(kind) {
     const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffcf4a })); e.position.set(0.1, 0.66, 0.2 * s - 0.02); e.position.z += 0.42; g.add(e); return e; });
     const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([[0, 0.5], [0.1, 0.33], [-0.04, 0.24], [0.08, 0.1], [0, 0]].map(p => new THREE.Vector3(p[0], p[1], 0))), new THREE.LineBasicMaterial({ color: 0xcfe8ff })); g.add(bolt);
     anim = t => { cloud.rotation.y = t * 0.2; bolt.visible = Math.sin(t * 7.3) * Math.sin(t * 2.9) > 0.72; bolt.rotation.y = t * 3; const b = 0.75 + 0.25 * Math.sin(t * 3); eyes.forEach(e => e.scale.setScalar(b)); };
+  } else if (kind === 'whale') {
+    const mat = std(col || 0xf2f2ee), w = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), mat); b.scale.set(2.3, 0.85, 0.9); w.add(b);
+    const tail = limb(3, 0.2, 0.14, 0.05, mat); tail.rotation.z = Math.PI / 2; tail.position.set(-0.7, 0, 0); w.add(tail);
+    [-1, 1].forEach(s => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 4), mat); f.scale.x = 0.3; f.rotation.x = s * 1.3; f.position.set(0, 0.2, s * 0.14); tail.userData.tip.add(f); });
+    const spout = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.7, depthWrite: false })); spout.rotation.z = Math.PI; spout.position.set(0.45, 0.5, 0); w.add(spout); g.add(w);
+    anim = t => { const k = Math.sin(t * 0.7); w.position.y = -0.12 + k * 0.14; w.rotation.z = k * 0.12; tail.userData.joints.forEach((j, i) => { j.rotation.x = Math.sin(t * 2 + i) * 0.3; }); const sp = Math.max(0, Math.sin(t * 0.7 - 1)); spout.scale.set(sp, sp * 1.4, sp); spout.visible = sp > 0.05; };
+  } else if (kind === 'turtle') {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 6, 0, 6.3, 0, 1.6), std(0x4f6a44)); sh.scale.y = 0.5; g.add(sh); const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), std(0x6a8a55)); head.position.set(0.85, 0.02, 0); g.add(head);
+    [[-0.2, 0.1], [0.25, -0.2], [0.1, 0.3]].forEach(p => { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.4, 5), std(0x6b4a2a)); tr.position.set(p[0], 0.5, p[1]); g.add(tr); const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 0), std(0x2f8a3a)); cr.position.set(p[0], 0.75, p[1]); g.add(cr); });
+    anim = t => { g.position.y = -0.1 + Math.sin(t * 0.5) * 0.07; head.position.y = 0.02 + Math.sin(t * 0.9) * 0.05; };
   } else { // ghost ship or St Elmo's fire
     const ship = makeGalleon(kind === 'fire' ? 'cross' : 'ghost'); ship.scale.setScalar(0.4); g.add(ship);
     const fires = kind === 'fire' ? [[-0.25, 0.92], [0.06, 1.14], [0.39, 0.84]].map(p => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(p[0], p[1], 0); g.add(f); return f; }) : [];

@@ -6,6 +6,8 @@ import { paintParchment } from './paint.js';
 import { G, initGlobe, updateGlobe, resizeGlobe, flyTo, select, setFilter, setFound, showMarkers, addPlaces, ll2v } from './globe.js';
 import { places, shield, pickNation, checkMissions, missionsHtml, maybeEvent } from './realm.js';
 import { initLife } from './life.js';
+import { FAUNA, initFauna } from './fauna.js';
+import { WONDERS, initScenery } from './scenery.js';
 import { Chest, initChest, updateChest, resizeChest } from './chest.js';
 import { initGate } from './gate.js';
 import { CHAPTERS, LEGENDS } from './data-lore.js';
@@ -24,7 +26,7 @@ async function boot() {
   await Promise.race([document.fonts && document.fonts.load ? document.fonts.load('italic 40px "IM Fell English"').catch(() => 0) : 0, new Promise(r => setTimeout(r, 1500))]);
   const big = Math.min(renderer.capabilities.maxTextureSize, innerWidth < 800 ? 2048 : 4096), parch = document.createElement('canvas');
   parch.width = big; parch.height = big / 2; paintParchment(parch);
-  initChest(parch); initGlobe(renderer, parch); initLife(); addPlaces(places); initModal(); buildHud(); initGate(enterWorld);
+  initChest(parch); initGlobe(renderer, parch); initLife(); addPlaces(places); initFauna(places); initScenery(); initModal(); buildHud(); initGate(enterWorld);
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); resizeChest(); resizeGlobe(); });
   document.addEventListener('pointerdown', () => startAudio(), { once: true });
   $('#loading').classList.add('out'); setTimeout(() => $('#loading').remove(), 1000);
@@ -69,13 +71,13 @@ function buildHud() {
   const tl = $('#tl'); tl.oninput = () => { playing = false; $('#tl-play').innerHTML = '&#9654;'; setYear(+tl.value); };
   $('#tl-play').onclick = () => { playing = !playing; $('#tl-play').innerHTML = playing ? '&#10073;&#10073;' : '&#9654;'; if (playing && +tl.value >= 2025) { tl.value = 1480; setYear(1480); } sfx.click(); };
   G.onHover = (h, x, y) => {
-    const tip = $('#tip'), o = h && (h.legend || h.place || h.wreck);
+    const tip = $('#tip'), o = h && (h.legend || h.animal || h.place || h.wreck);
     if (!o || document.body.classList.contains('hunt')) { tip.classList.remove('on'); $('#gl').style.cursor = 'grab'; return; }
-    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : h.place ? `${esc(o.name)}<small>${esc(o.year)}</small>` : `${esc(o.name)}<small>${o.year}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
+    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : h.animal ? `${esc(o.name)}<small>${esc(o.where)}</small>` : h.place ? `${esc(o.name)}<small>${esc(o.year)}</small>` : `${esc(o.name)}<small>${o.year}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
   };
   G.onPick = pickDefault;
 }
-export function pickDefault(h) { if (!h) return; if (h.legend) openLegend(h.legend); else if (h.place) openPlace(h.place); else if (h.wreck) openWreck(h.wreck); else closeCard(); }
+export function pickDefault(h) { if (!h) return; if (h.legend) openLegend(h.legend); else if (h.animal) openAnimal(h.animal); else if (h.place) openPlace(h.place); else if (h.wreck) openWreck(h.wreck); else closeCard(); }
 function setYear(v) {
   G.year = v >= 2025 ? 2030 : v; $('#tl-year').innerHTML = v >= 2025 ? 'All years' : `${Math.round(v)}<small>${era(v)}</small>`;
   ptr = WRECKS.findIndex(w => w.year > v); if (ptr < 0) ptr = WRECKS.length;
@@ -91,7 +93,7 @@ function stepTime(dt) {
 function closeSide() { $('#side').classList.remove('open'); document.querySelectorAll('#dock button').forEach(b => b.classList.remove('on')); view = null; }
 function openSide(v) {
   view = v; document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  const body = $('#side-body'), title = { voyage: 'The Voyage', atlas: 'Atlas of Wrecks', legends: 'Legends of the Deep', trials: 'Trials', discover: 'Discoveries', missions: 'Missions and Logbook' }[v];
+  const body = $('#side-body'), title = { voyage: 'The Voyage', atlas: 'Atlas of Wrecks', legends: 'Bestiary and Legends', trials: 'Trials', discover: 'Discoveries', missions: 'Missions and Logbook' }[v];
   $('#side-title').textContent = title; $('#side').classList.add('open'); if (innerWidth <= 900) closeCard();
   if (v === 'voyage') {
     body.innerHTML = `<p style="margin-bottom:12px">Eight chapters. Three centuries. Sit back and let the story sail you around the world.</p>` + CHAPTERS.map((c, i) => `<button class="tile ${S.chapters.includes(c.id) ? 'done' : ''}" data-i="${i}"><span class="n">${c.n}</span><b>${esc(c.title)}</b><small>${esc(c.place)} · ${esc(c.year)}</small></button>`).join('');
@@ -107,8 +109,10 @@ function openSide(v) {
     body.querySelectorAll('.chip').forEach(c => { c.onclick = () => { const k = c.dataset.n; filt.nations.has(k) ? filt.nations.delete(k) : filt.nations.add(k); c.classList.toggle('on'); sfx.click(); applyFilter(); }; });
     applyFilter();
   } else if (v === 'legends') {
-    body.innerHTML = `<p style="margin-bottom:12px">Twelve creatures and curses roam your globe. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n">${icon(L.kind === 'ghost' || L.kind === 'fire' ? 'ship' : L.kind === 'whirl' || L.kind === 'storm' ? 'compass' : 'trident')}</span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
-    body.querySelectorAll('.tile').forEach(b => { b.onclick = () => openLegend(LEGENDS.find(L => L.id === b.dataset.id)); });
+    body.innerHTML = `<p style="margin-bottom:12px">Monsters and curses roam your globe, and so do the real animals and wonders the explorers met. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n">${icon(L.kind === 'ghost' || L.kind === 'fire' ? 'ship' : L.kind === 'whirl' || L.kind === 'storm' ? 'compass' : 'trident')}</span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
+    const more = (label, list, ic) => `<p class="count">${label}</p>` + list.map(A => `<button class="tile ${S.fauna.includes(A.id) ? 'done' : ''}" data-a="${A.id}"><span class="n crest">${icon(ic)}</span><b>${esc(A.name)}</b><small>${esc(A.where)}</small></button>`).join('');
+    body.insertAdjacentHTML('beforeend', more('wonders of the world', WONDERS, 'gem') + more('creatures of the world', FAUNA, 'compass'));
+    body.querySelectorAll('.tile').forEach(b => { b.onclick = () => (b.dataset.a ? openAnimal([...FAUNA, ...WONDERS].find(A => A.id === b.dataset.a)) : openLegend(LEGENDS.find(L => L.id === b.dataset.id))); });
   } else if (v === 'trials') {
     body.innerHTML = `<button class="tile" id="t-quiz"><span class="n">${icon('quill')}</span><b>The Captain's Exam</b><small>Eight questions on ships, storms and sea lore. 15 doubloons for each right answer.</small></button>
     <button class="tile" id="t-hunt"><span class="n">${icon('compass')}</span><b>Wreck Hunt</b><small>The markers vanish. Point to where the ship went down. The closer you are, the richer you get.</small></button>
@@ -116,7 +120,7 @@ function openSide(v) {
     <button class="tile" id="t-gate"><span class="n">${icon('chest')}</span><b>The Captain's Chest</b><small>Lock the chest again and replay the three entrance trials.</small></button>`;
     $('#t-quiz').onclick = quiz; $('#t-hunt').onclick = () => { closeSide(); closeCard(); hunt(pickDefault); }; $('#t-match').onclick = match; $('#t-gate').onclick = () => location.reload();
   } else if (v === 'discover') {
-    const lab = { landfall: 'first landfalls', colony: 'colonies and trading posts', mystery: 'unsolved mysteries' };
+    const lab = { landfall: 'first landfalls', colony: 'colonies and trading posts', treasure: 'treasure islands and pirate havens', mystery: 'unsolved mysteries' };
     body.innerHTML = `<p style="margin-bottom:12px">Who got there first? Pennants on the globe mark the first landfalls, the colonies that followed and a few mysteries nobody has settled.</p>` + Object.keys(lab).map(t => `<p class="count">${lab[t]}</p>` + places.filter(p => p.type === t).map(p => `<button class="tile ${S.places.includes(p.id) ? 'done' : ''}" data-id="${p.id}"><span class="n crest">${shield(p.flag, 30)}</span><b>${esc(p.name)}</b><small>${esc(p.who)} · ${esc(p.year)}</small></button>`).join('')).join('');
     body.querySelectorAll('.tile').forEach(b => { b.onclick = () => openPlace(places.find(p => p.id === b.dataset.id)); });
   } else {
@@ -156,11 +160,17 @@ function openWreck(w) {
   <div class="near"><p class="count">nearby wrecks</p>${near.map(rowHtml).join('')}</div>`);
   wireRows($('#card-body'));
 }
+function openAnimal(A) {
+  if (!S.fauna.includes(A.id)) { S.fauna.push(A.id); save(); addGold(8, A.cat ? 'Wonder visited' : 'Creature sighted'); }
+  select(A.lat, A.lng); flyTo(A.lat, A.lng, 1.9); sfx.page();
+  showCard(`<div class="banner" style="--c:${A.cat ? '#e2b144' : '#3fbf7f'}"><span>${A.cat ? 'Wonder' : 'Fauna'}</span><em>${esc(A.where)}</em></div><h2>${esc(A.name)}</h2><p class="sub">${coord(A.lat, A.lng)}</p><p class="notes">${esc(A.text)}</p>`);
+  if (view === 'legends') openSide('legends');
+}
 function crest() { $('#b-nation').innerHTML = shield(S.nation || 'Other', 30); }
 function openPlace(P) {
   if (!S.places.includes(P.id)) { S.places.push(P.id); save(); addGold(10, 'Discovery charted'); }
   select(P.lat, P.lng); flyTo(P.lat, P.lng, 2.3); sfx.page();
-  const c = P.type === 'mystery' ? '#b48cff' : (NATIONS[P.flag] || NATIONS.Other).c, lab = { landfall: 'First landfall', colony: 'Colony', mystery: 'Mystery' }[P.type];
+  const c = P.type === 'mystery' ? '#b48cff' : (NATIONS[P.flag] || NATIONS.Other).c, lab = { landfall: 'First landfall', colony: 'Colony', treasure: 'Treasure island', mystery: 'Mystery' }[P.type];
   showCard(`<div class="banner" style="--c:${c}"><span>${lab}</span><em>${esc(P.year)}</em></div><div class="who">${shield(P.flag, 44)}<div><h2>${esc(P.name)}</h2><p class="sub">${esc(P.who)}</p></div></div>
   <p class="notes">${esc(P.text)}</p><div class="grid"><div><small>position</small><b>${coord(P.lat, P.lng)}</b></div></div>`);
   if (view === 'discover') openSide('discover');
