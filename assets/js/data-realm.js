@@ -58,7 +58,7 @@ export const MISSIONS = [
 { id: 'm8', t: 'Here Be Monsters', d: 'Uncover 6 legends of the deep.', n: 6, s: S => S.legends.length, g: 80 },
 { id: 'm9', t: 'The Whole Story', d: 'Finish all 8 chapters of the Voyage.', n: 8, s: S => S.chapters.length, g: 150 },
 { id: 'm10', t: 'Pass the Exam', d: 'Score 6 or more in the Captain\'s Exam.', n: 6, s: S => S.best.quiz || 0, g: 60 },
-{ id: 'm12', t: 'The Royal Menagerie', d: 'Meet 10 animals or wonders on the globe.', n: 10, s: S => S.fauna.length, g: 80 },
+{ id: 'm12', t: 'The Royal Menagerie', d: 'Chart 15 animals, wonders, mountains or lost places.', n: 15, s: S => S.fauna.length, g: 80 },
 { id: 'm13', t: 'X Marks the Spot', d: 'Visit 5 treasure islands.', n: 5, s: S => S.places.filter(id => PLACES.some(p => p[0] === id && p[1] === 'treasure')).length, g: 100 },
 { id: 'm11', t: 'Royal Cartographer', d: 'Log 100 wrecks.', n: 100, f: () => true, g: 300 }
 ];

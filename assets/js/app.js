@@ -1,6 +1,6 @@
 // Lost at Sea. Boot, render loop, HUD, atlas, story.
 import * as THREE from 'three';
-import { S, save, on, addGold, rank, WRECKS, NATIONS, byName, markFound } from './state.js';
+import { S, save, on, addGold, rank, WRECKS, NATIONS, byName, markFound, yr } from './state.js';
 import { startAudio, toggleMute, sfx } from './audio.js';
 import { paintParchment } from './paint.js';
 import { G, initGlobe, updateGlobe, resizeGlobe, flyTo, select, setFilter, setFound, showMarkers, addPlaces, ll2v } from './globe.js';
@@ -8,6 +8,7 @@ import { places, shield, pickNation, checkMissions, missionsHtml, maybeEvent } f
 import { initLife } from './life.js';
 import { FAUNA, initFauna } from './fauna.js';
 import { WONDERS, initScenery } from './scenery.js';
+import { GEO, initGeo } from './geo.js';
 import { Chest, initChest, updateChest, resizeChest } from './chest.js';
 import { initGate } from './gate.js';
 import { CHAPTERS, LEGENDS } from './data-lore.js';
@@ -26,7 +27,7 @@ async function boot() {
   await Promise.race([document.fonts && document.fonts.load ? document.fonts.load('italic 40px "IM Fell English"').catch(() => 0) : 0, new Promise(r => setTimeout(r, 1500))]);
   const big = Math.min(renderer.capabilities.maxTextureSize, innerWidth < 800 ? 2048 : 4096), parch = document.createElement('canvas');
   parch.width = big; parch.height = big / 2; paintParchment(parch);
-  initChest(parch); initGlobe(renderer, parch); initLife(); addPlaces(places); initFauna(places); initScenery(); initModal(); buildHud(); initGate(enterWorld);
+  initChest(parch); initGlobe(renderer, parch); initLife(); addPlaces(places); initFauna(places); initScenery(); initGeo(); initModal(); buildHud(); initGate(enterWorld);
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); resizeChest(); resizeGlobe(); });
   document.addEventListener('pointerdown', () => startAudio(), { once: true });
   $('#loading').classList.add('out'); setTimeout(() => $('#loading').remove(), 1000);
@@ -73,7 +74,7 @@ function buildHud() {
   G.onHover = (h, x, y) => {
     const tip = $('#tip'), o = h && (h.legend || h.animal || h.place || h.wreck);
     if (!o || document.body.classList.contains('hunt')) { tip.classList.remove('on'); $('#gl').style.cursor = 'grab'; return; }
-    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : h.animal ? `${esc(o.name)}<small>${esc(o.where)}</small>` : h.place ? `${esc(o.name)}<small>${esc(o.year)}</small>` : `${esc(o.name)}<small>${o.year}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
+    tip.innerHTML = h.legend ? `${esc(o.name)}<small>legend</small>` : h.animal ? `${esc(o.name)}<small>${esc(o.where)}</small>` : h.place ? `${esc(o.name)}<small>${esc(o.year)}</small>` : `${esc(o.name)}<small>${yr(o.year)}</small>`; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on'); $('#gl').style.cursor = 'pointer';
   };
   G.onPick = pickDefault;
 }
@@ -109,10 +110,11 @@ function openSide(v) {
     body.querySelectorAll('.chip').forEach(c => { c.onclick = () => { const k = c.dataset.n; filt.nations.has(k) ? filt.nations.delete(k) : filt.nations.add(k); c.classList.toggle('on'); sfx.click(); applyFilter(); }; });
     applyFilter();
   } else if (v === 'legends') {
-    body.innerHTML = `<p style="margin-bottom:12px">Monsters and curses roam your globe, and so do the real animals and wonders the explorers met. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n">${icon(L.kind === 'ghost' || L.kind === 'fire' ? 'ship' : L.kind === 'whirl' || L.kind === 'storm' ? 'compass' : 'trident')}</span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
+    body.innerHTML = `<p style="margin-bottom:12px">Monsters and curses roam your globe. So do lost cities, vanished treasures, volcanoes, wonders and the real animals the explorers met. Find them. Each one hides a piece of truth.</p>` + LEGENDS.map(L => `<button class="tile ${S.legends.includes(L.id) ? 'done' : ''}" data-id="${L.id}"><span class="n">${icon(L.kind === 'ghost' || L.kind === 'fire' ? 'ship' : L.kind === 'whirl' || L.kind === 'storm' ? 'compass' : 'trident')}</span><b>${esc(L.name)}</b><small>${esc(L.where)}</small></button>`).join('');
     const more = (label, list, ic) => `<p class="count">${label}</p>` + list.map(A => `<button class="tile ${S.fauna.includes(A.id) ? 'done' : ''}" data-a="${A.id}"><span class="n crest">${icon(ic)}</span><b>${esc(A.name)}</b><small>${esc(A.where)}</small></button>`).join('');
-    body.insertAdjacentHTML('beforeend', more('wonders of the world', WONDERS, 'gem') + more('creatures of the world', FAUNA, 'compass'));
-    body.querySelectorAll('.tile').forEach(b => { b.onclick = () => (b.dataset.a ? openAnimal([...FAUNA, ...WONDERS].find(A => A.id === b.dataset.a)) : openLegend(LEGENDS.find(L => L.id === b.dataset.id))); });
+    const all = [...WONDERS, ...GEO], by = c => all.filter(A => A.cat === c);
+    body.insertAdjacentHTML('beforeend', more('lost cities and vanished treasures', by('lost'), 'chest') + more('wonders of the world', by('wonder'), 'gem') + more('mountains', by('mountain'), 'flag') + more('volcanoes and supervolcanoes', by('volcano'), 'skull') + more('creatures of the world', FAUNA, 'compass'));
+    body.querySelectorAll('.tile').forEach(b => { b.onclick = () => (b.dataset.a ? openAnimal([...FAUNA, ...WONDERS, ...GEO].find(A => A.id === b.dataset.a)) : openLegend(LEGENDS.find(L => L.id === b.dataset.id))); });
   } else if (v === 'trials') {
     body.innerHTML = `<button class="tile" id="t-quiz"><span class="n">${icon('quill')}</span><b>The Captain's Exam</b><small>Eight questions on ships, storms and sea lore. 15 doubloons for each right answer.</small></button>
     <button class="tile" id="t-hunt"><span class="n">${icon('compass')}</span><b>Wreck Hunt</b><small>The markers vanish. Point to where the ship went down. The closer you are, the richer you get.</small></button>
@@ -141,7 +143,7 @@ function applyFilter() {
   $('#f-list').innerHTML = hits.slice(0, 120).map(rowHtml).join('') + (hits.length > 120 ? '<p class="foot" style="margin-top:8px">Narrow the search to see more.</p>' : '');
   wireRows($('#f-list'));
 }
-const rowHtml = w => `<button class="row ${S.found.includes(w.id) ? 'seen' : ''}" data-w="${w.i}" style="--c:${NATIONS[nat(w)].c}"><i></i><span>${esc(w.name)}</span><em>${w.year}</em></button>`;
+const rowHtml = w => `<button class="row ${S.found.includes(w.id) ? 'seen' : ''}" data-w="${w.i}" style="--c:${NATIONS[nat(w)].c}"><i></i><span>${esc(w.name)}</span><em>${yr(w.year)}</em></button>`;
 const wireRows = el => el.querySelectorAll('.row').forEach(r => { r.onclick = () => openWreck(WRECKS[+r.dataset.w]); });
 
 /* ---------- detail card ---------- */
@@ -153,7 +155,7 @@ function openWreck(w) {
   const n = NATIONS[nat(w)], cell = (k, v) => (v || v === 0) ? `<div><small>${k}</small><b>${esc(v)}</b></div>` : '';
   const p = ll2v(w.lat, w.lng), near = WRECKS.filter(o => o !== w).map(o => [ll2v(o.lat, o.lng).dot(p), o]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(o => o[1]);
   showCard(`<div class="banner" style="--c:${n.c}"><span>${esc(w.flag === 'Other' ? 'Other nations' : w.flag)}</span><em>${esc(w.status)}</em></div>
-  <h2>${esc(w.name)}</h2><p class="sub">${esc(w.shipType)}, lost in ${w.year}</p>
+  <h2>${esc(w.name)}</h2><p class="sub">${esc(w.shipType)}, lost in ${yr(w.year)}</p>
   <div class="grid">${cell('cargo', w.cargo)}${cell('cause of loss', w.causeOfLoss)}${cell('captain', w.captain)}${cell('crew', w.crew)}${cell('burden', w.tonnage ? w.tonnage + ' tons' : '')}
   ${cell('depth', w.depth === 0 ? 'On the shore' : w.depth ? w.depth.toLocaleString() + ' m' : '')}${cell('reputed value', w.treasureEstimate)}${cell('route', w.departure ? w.departure + ' to ' + w.destination : '')}${cell('position', coord(w.lat, w.lng))}</div>
   <p class="notes">${esc(w.historicalNotes)}</p>${w.legacy && w.status !== 'Discovered' ? '<p class="foot">Carried over from the original atlas. The position is approximate and this record has not been checked against the archives.</p>' : ''}
@@ -161,9 +163,10 @@ function openWreck(w) {
   wireRows($('#card-body'));
 }
 function openAnimal(A) {
-  if (!S.fauna.includes(A.id)) { S.fauna.push(A.id); save(); addGold(8, A.cat ? 'Wonder visited' : 'Creature sighted'); }
+  if (!S.fauna.includes(A.id)) { S.fauna.push(A.id); save(); addGold(8, A.cat ? 'Charted: ' + A.name : 'Creature sighted'); }
   select(A.lat, A.lng); flyTo(A.lat, A.lng, 1.9); sfx.page();
-  showCard(`<div class="banner" style="--c:${A.cat ? '#e2b144' : '#3fbf7f'}"><span>${A.cat ? 'Wonder' : 'Fauna'}</span><em>${esc(A.where)}</em></div><h2>${esc(A.name)}</h2><p class="sub">${coord(A.lat, A.lng)}</p><p class="notes">${esc(A.text)}</p>`);
+  const lab = { wonder: ['Wonder', '#e2b144'], mountain: ['Mountain', '#b9c4d0'], volcano: ['Volcano', '#ff7a3a'], lost: ['Lost place', '#b48cff'] }[A.cat] || ['Fauna', '#3fbf7f'];
+  showCard(`<div class="banner" style="--c:${lab[1]}"><span>${lab[0]}</span><em>${esc(A.where)}</em></div><h2>${esc(A.name)}</h2><p class="sub">${coord(A.lat, A.lng)}</p><p class="notes">${esc(A.text)}</p>`);
   if (view === 'legends') openSide('legends');
 }
 function crest() { $('#b-nation').innerHTML = shield(S.nation || 'Other', 30); }

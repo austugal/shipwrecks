@@ -4,6 +4,7 @@ import { EXTRA_1 } from './data-extra-1.js';
 import { EXTRA_2 } from './data-extra-2.js';
 import { EXTRA_3 } from './data-extra-3.js';
 import { EXTRA_4 } from './data-extra-4.js';
+import { EXTRA_5 } from './data-extra-5.js';
 
 const KEY = 'lostatsea.v2';
 const def = { gold: 0, found: [], chapters: [], legends: [], gate: false, mute: false, best: {}, nation: null, missions: [], places: [], fauna: [] };
@@ -41,7 +42,7 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
 function build() {
   const seen = new Set(), out = [];
   let id = 1000;
-  for (const r of [...EXTRA_1, ...EXTRA_2, ...EXTRA_3, ...EXTRA_4]) {
+  for (const r of [...EXTRA_1, ...EXTRA_2, ...EXTRA_3, ...EXTRA_4, ...EXTRA_5]) {
     const k = norm(r[0]) + r[2];
     if (seen.has(k)) continue; seen.add(k);
     out.push({ id: id++, name: r[0], flag: r[1], year: r[2], lat: r[3], lng: r[4], shipType: r[5], cargo: r[6],
@@ -59,6 +60,7 @@ function build() {
   return out;
 }
 export const WRECKS = build();
+export const yr = y => (y < 0 ? -y + ' BC' : y < 1000 ? 'AD ' + y : String(y));
 export const byName = n => WRECKS.find(w => w.name === n);
 export function markFound(w) {
   if (S.found.includes(w.id)) return false;

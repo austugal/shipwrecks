@@ -23,7 +23,7 @@ export const WONDERS = [
 ['zimbabwe','Great Zimbabwe','henge',-20.27,30.93,'Zimbabwe','A city of granite walls eleven metres high, built without mortar. Portuguese traders on the coast heard of it in 1531 and decided it must be the mines of King Solomon. It was built by the ancestors of the Shona.']
 ].map(r => ({ id: r[0], name: r[1], kind: r[2], lat: r[3], lng: r[4], where: r[5], text: r[6], cat: 'wonder' }));
 
-function wonder(k) {
+export function wonder(k) {
   const g = new THREE.Group(), stone = std(0xd9c08a), grey = std(0x9a9a94);
   if (k === 'pyramids') [[0, 0, 0.5], [0.75, 0.3, 0.42], [-0.6, -0.5, 0.3]].forEach(p => { const c = new THREE.Mesh(new THREE.ConeGeometry(p[2] * 1.05, p[2] * 1.3, 4), stone); c.rotation.y = 0.78; g.add(at(c, p[0], p[2] * 0.65, p[1])); });
   else if (k === 'steps') { for (let i = 0; i < 5; i++) g.add(at(box(1.1 - i * 0.2, 0.16, 1.1 - i * 0.2, std(i === 4 ? 0xb3402e : 0xbfb49a)), 0, 0.08 + i * 0.16, 0)); g.add(at(box(0.14, 0.82, 0.3, std(0x8c8474)), 0.5, 0.36, 0)); }
